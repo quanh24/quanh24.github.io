@@ -197,11 +197,17 @@ details.adv[open]>summary::after{content:"－"}
 .slider output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .sub{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .sub.first{border:0;padding:0}
+/* --- Tab --- */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font:600 15px/1 var(--display);padding:12px 16px;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tabpane{display:flex;flex-direction:column;gap:20px}
 /* --- So sánh 2 bộ chỉ số --- */
 .stone.T{--c:var(--o)}
 .cmp-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px 14px}
 .cmp-icon{width:32px;height:32px;border-radius:8px;background:var(--surface);padding:3px}
-a.btn{text-decoration:none;display:inline-block}
 footer{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 footer p{margin:0}
 </style>
@@ -210,9 +216,17 @@ footer p{margin:0}
 <div class="wrap">
   <header>
     <div class="brand">Nghịch Thủy Hàn · PvP</div>
-    <div class="card-h"><h1>So Sánh Nội Công</h1><div class="row"><a class="btn" href="#cmp-card">⚔ So sánh 2 bộ chỉ số</a><button class="btn" type="button" id="btn-help">📖 Hướng dẫn sử dụng</button></div></div>
-    <p class="lead">Nhập chỉ số hiện tại, 6 viên nội công đang đeo và 2 viên mới (chụp ảnh hoặc gõ tay). Trang tính mỗi lựa chọn tăng bao nhiêu % sát thương và % máu hiệu dụng, mất dòng nào, được dòng nào, rồi cho biết nên chọn viên nào.</p>
+    <div class="card-h"><h1 id="page-title">So Sánh Nội Công</h1><button class="btn" type="button" id="btn-help">📖 Hướng dẫn sử dụng</button></div>
+    <p class="lead" data-tab-only="noicong">Nhập chỉ số hiện tại, 6 viên nội công đang đeo và 2 viên mới (chụp ảnh hoặc gõ tay). Trang tính mỗi lựa chọn tăng bao nhiêu % sát thương và % máu hiệu dụng, mất dòng nào, được dòng nào, rồi cho biết nên chọn viên nào.</p>
+    <p class="lead" data-tab-only="chiso" hidden>Chụp ảnh 2 bộ chỉ số (của bạn trước/sau khi đổi đồ, của bạn và đối thủ, hoặc 2 người bất kỳ) và một mục tiêu bị đánh. Trang tính bộ nào gây sát thương cao hơn, chỉ số nào thay đổi và chỉ số nào tạo ra chênh lệch.</p>
   </header>
+
+  <div class="tabs" role="tablist" aria-label="Công cụ">
+    <button type="button" role="tab" id="tabbtn-noicong" data-tab="noicong" aria-controls="tab-noicong">💎 So sánh nội công</button>
+    <button type="button" role="tab" id="tabbtn-chiso" data-tab="chiso" aria-controls="tab-chiso">⚔ So sánh chỉ số</button>
+  </div>
+
+  <div class="tabpane" id="tab-noicong" role="tabpanel" aria-labelledby="tabbtn-noicong">
 
   <!-- Class & build -->
   <section class="card" aria-labelledby="h-role">
@@ -336,13 +350,16 @@ footer p{margin:0}
     <div id="enh-result"></div>
   </section>
 
+  </div>
+
+  <div class="tabpane" id="tab-chiso" role="tabpanel" aria-labelledby="tabbtn-chiso" hidden>
   <!-- So sánh 2 bộ chỉ số -->
   <section class="card" id="cmp-card" aria-labelledby="h-cmp">
     <div class="card-h">
-      <h2 id="h-cmp"><span class="step">⚔</span>So sánh 2 bộ chỉ số: bên nào gây sát thương cao hơn</h2>
+      <h2 id="h-cmp">Bên nào gây sát thương cao hơn?</h2>
       <button class="btn ghost" id="btn-cmp-swap" type="button">⇄ Đổi chỗ 2 bộ</button>
     </div>
-    <p class="hint">Chụp ảnh chỉ số của 2 bộ (bạn trước/sau khi đổi đồ, bạn và đối thủ, hoặc 2 người bất kỳ) rồi chọn mục tiêu bị đánh. Trang tính sát thương kỳ vọng mỗi đòn của từng bộ lên cùng một mục tiêu bằng công thức Hel, và cho biết chỉ số nào tạo ra chênh lệch.</p>
+    <p class="hint">Mỗi bộ chụp 2 ảnh: ① chỉ số cơ bản (Nhân Vật, tab PVP) và ② Xem chi tiết. Trang tính sát thương kỳ vọng mỗi đòn của từng bộ lên cùng một mục tiêu bằng công thức Hel. Hệ số công thức chỉnh ở Cài đặt nâng cao bên dưới.</p>
     <div class="stones">
       <div class="stone A" id="cmp-set-0"></div>
       <div class="stone B" id="cmp-set-1"></div>
@@ -350,6 +367,8 @@ footer p{margin:0}
     <div class="stone T" id="cmp-tgt"></div>
     <div id="cmp-result" style="display:flex;flex-direction:column;gap:12px" aria-live="polite"></div>
   </section>
+
+  </div>
 
   <!-- Nâng cao -->
   <details class="adv" id="adv">
@@ -412,7 +431,7 @@ footer p{margin:0}
       <li><b>Chỉ số đối thủ:</b> chụp tương tự từ thông tin người chơi bạn hay đối đầu (Tank: chọn một DPS).</li>
       <li><b>6 viên đang đeo:</b> mở từng viên, chụp phần chi tiết như mẫu ③. Chọn cả 6 ảnh, hoặc bấm vào khung rồi Ctrl+V từng ảnh.</li>
       <li><b>So sánh:</b> chọn ô của Viên A (đang đeo), nhập hoặc chụp Viên B (viên mới). Xem kết quả ở bước 5.</li>
-      <li><b>So sánh 2 bộ chỉ số (⚔):</b> chụp ảnh chỉ số (tab PVP + Xem chi tiết) cho Bộ 1 và Bộ 2, hoặc bấm "Lấy từ bước 1". Chọn mục tiêu bị đánh: đối thủ ở bước 2, chính bạn, hoặc chụp riêng. Trang cho biết bộ nào gây sát thương cao hơn bao nhiêu %.</li>
+      <li><b>Tab ⚔ So sánh chỉ số:</b> chụp ảnh chỉ số (tab PVP + Xem chi tiết) cho Bộ 1 và Bộ 2, hoặc chép từ chỉ số bản thân / đối thủ đã nhập. Chọn mục tiêu bị đánh: chụp riêng, đối thủ hoặc chính bạn. Trang cho biết bộ nào gây sát thương cao hơn bao nhiêu %.</li>
     </ol>
     <div class="shots">
       <figure class="wide"><img loading="lazy" src="nth/image/vi-du-chi-so-co-ban.png" alt="Mẫu ảnh màn hình Nhân Vật, tab PVP"><figcaption>① Màn hình Nhân Vật, tab PVP: chụp cả màn hình (icon class nằm cạnh tên).</figcaption></figure>
@@ -443,7 +462,7 @@ function defaults(){
     {id:'khang1',v:102},{id:'khienKhi',v:128},{id:'linhVan',v:1},{id:'phaPhong',v:203}]};
   return {ver:VER, panel:clone(NTH_SAMPLE_PANEL), slots, replace:'0', settings:clone(NTH_DEFAULT_SETTINGS),
     stones:{A:blankStone(),B:blankStone()},
-    cmp:{sets:[blankSet(),blankSet()],target:'opp',tgt:{}}};
+    cmp:{sets:[blankSet(),blankSet()],target:'custom',tgt:{}}};
 }
 function blankSet(){return {name:'',type:'ngoai',cls:'',vals:{}};}
 function merge(base,saved){
@@ -731,7 +750,12 @@ document.addEventListener('paste',e=>{
   if(!f) return; // dán chữ/số vào ô nhập thì để trình duyệt xử lý
   e.preventDefault();
   const z=activeZone&&activeZone.isConnected?activeZone:null;
-  if(z) z._paste(f); else panelOcr([f]);
+  if(z) z._paste(f);
+  else if(!$('#tab-chiso').hidden){ // tab So sánh chỉ số: dán vào bộ chưa có Công, hết thì vào Bộ 1
+    const i=state.cmp.sets.findIndex(x=>!(Number(x.vals.cong)>0));
+    const box=$('#cmp-set-'+(i<0?0:i)); setPasteZone(box); box._paste(f);
+  }
+  else panelOcr([f]);
 });
 
 // ---------- Ô chọn dòng (dùng chung) ----------
@@ -1245,7 +1269,7 @@ let cmpOnlyChanged=true;
 const CMP_DEF=['ngoaiThu','noiThu','doDonNgoai','doDonNoi','khangCMNgoai','khangCMNoi','khangNgTo','khangPhai','khienKhi','giamSTCM','pKhangPhai','giamST'];
 const cmpSrc=[{},{},{}]; // nguồn số đọc từ ảnh ('basic' | 'detail'); 0,1 = hai bộ, 2 = mục tiêu
 const setName=i=>state.cmp.sets[i].name?.trim()||`Bộ ${i+1}`;
-const TGT_SRC={opp:'Đối thủ ở bước 2',self:'Bản thân ở bước 1',custom:'Chụp / nhập riêng'};
+const TGT_SRC={custom:'Chụp / nhập riêng',opp:'Đối thủ (tab Nội công)',self:'Bản thân (tab Nội công)'};
 function statFields(keys,obj,mark,prefix){
   const grid=el('div',{class:'cmp-fields'});
   keys.forEach(k=>{
@@ -1309,15 +1333,15 @@ function buildCmpSet(i,mark,msg){
   const name=el('input',{type:'text',placeholder:`Tên bộ ${i+1} (tùy chọn)`,'aria-label':`Tên bộ ${i+1}`});
   name.value=set.name||'';
   name.addEventListener('input',()=>{set.name=name.value;save();renderCmp();});
-  const fromSelf=el('button',{type:'button',class:'btn sm',text:'Lấy từ bước 1',title:'Chép chỉ số của bạn ở bước 1'});
+  const fromSelf=el('button',{type:'button',class:'btn sm',text:'Lấy chỉ số bản thân',title:'Chép chỉ số bản thân đã nhập ở tab So sánh nội công'});
   fromSelf.onclick=()=>{
     ALL_KEYS.forEach(k=>set.vals[k]=state.panel[k]??''); set.type=S().myType; set.cls=S().cls; cmpSrc[i]={};
-    save(); buildCmpSet(i,null,['Đã chép chỉ số ở bước 1.','ok']); renderCmp();
+    save(); buildCmpSet(i,null,['Đã chép chỉ số bản thân.','ok']); renderCmp();
   };
-  const fromOpp=el('button',{type:'button',class:'btn sm',text:'Lấy từ bước 2',title:'Chép chỉ số của đối thủ ở bước 2'});
+  const fromOpp=el('button',{type:'button',class:'btn sm',text:'Lấy chỉ số đối thủ',title:'Chép chỉ số đối thủ đã nhập ở tab So sánh nội công'});
   fromOpp.onclick=()=>{
     const s=S(); ALL_KEYS.forEach(k=>set.vals[k]=s.opp[k]??''); set.cls=s.oppCls||''; set.type=s.oppType==='noi'?'noi':'ngoai'; cmpSrc[i]={};
-    save(); buildCmpSet(i,null,['Đã chép chỉ số của đối thủ ở bước 2.','ok']); renderCmp();
+    save(); buildCmpSet(i,null,['Đã chép chỉ số đối thủ.','ok']); renderCmp();
   };
   const clr=el('button',{type:'button',class:'btn ghost sm',text:'Xóa'});
   clr.onclick=()=>{state.cmp.sets[i]={...blankSet(),type:set.type};cmpSrc[i]={};save();buildCmpSet(i);renderCmp();};
@@ -1341,7 +1365,7 @@ function cmpTarget(){
 }
 function tgtNote(){
   const c=state.cmp, t=cmpTarget();
-  const mirror=c.target==='opp'&&S().oppMode!=='custom'?' (bước 2 đang "tạm coi giống tôi" nên đây là chỉ số của bạn)':'';
+  const mirror=c.target==='opp'&&S().oppMode!=='custom'?' (phần đối thủ đang "tạm coi giống tôi" nên đây là chỉ số của bạn)':'';
   return `Dùng phần phòng thủ của ${TGT_SRC[c.target].toLowerCase()}${mirror}: Ngoại Thủ ${fmt(num(t.ngoaiThu))} · Nội Thủ ${fmt(num(t.noiThu))} · Kháng Ng.Tố ${fmt(num(t.khangNgTo))} · Khiên Khí ${fmt(num(t.khienKhi))}. Chọn "Chụp / nhập riêng" hoặc dán ảnh vào khung này để dùng mục tiêu khác.`;
 }
 function buildCmpTgt(mark,msg){
@@ -1377,12 +1401,15 @@ function renderCmp(){
   const calc=(vals,type)=>{const d={};NTH_CALC.expectedDamage(vals,tgt,type,s,d);return d;};
   const missing=[0,1].filter(i=>!(num(c.sets[i].vals.cong)>0));
   if(missing.length){out.append(el('p',{class:'hint',text:`Nhập hoặc chụp ít nhất Công của ${missing.map(i=>'Bộ '+(i+1)).join(' và ')} để so sánh.`}));return;}
+  if(c.target==='custom'&&!CMP_DEF.some(k=>num(c.tgt[k])>0)){
+    out.append(el('p',{class:'hint',text:'Chụp hoặc nhập chỉ số phòng thủ của mục tiêu bị đánh (khung "Mục tiêu bị đánh" ở trên), hoặc chọn mục tiêu là đối thủ / bản thân đã nhập ở tab So sánh nội công.'}));return;
+  }
   const types=c.sets.map(x=>x.type==='noi'?'noi':'ngoai');
   const R=c.sets.map((x,i)=>calc(x.vals,types[i]));
   const t0=R[0].total, t1=R[1].total;
   if(!(t0>0)||!(t1>0)){out.append(el('p',{class:'hint',text:'Sát thương tính ra bằng 0. Hãy kiểm tra lại chỉ số và hệ số trong Cài đặt nâng cao.'}));return;}
   const win=t1>=t0?1:0, lo=1-win, gap=R[win].total/R[lo].total-1;
-  const tgtLbl=c.target==='custom'?'mục tiêu đã chụp':c.target==='self'?'bạn (bước 1)':'đối thủ ở bước 2';
+  const tgtLbl=c.target==='custom'?'mục tiêu đã chụp':c.target==='self'?'bạn':'đối thủ';
   const v=el('div',{class:'verdict'});
   v.style.setProperty('--vc',`var(--${win?'b':'a'})`);
   if(gap<0.001) v.append(el('b',{text:'Hai bộ gây sát thương gần như ngang nhau'}),el('span',{text:`Chênh ${pct(gap)} sát thương kỳ vọng lên ${tgtLbl}.`}));
@@ -1456,6 +1483,28 @@ function renderCmp(){
   out.append(el('h3',{text:`Kết quả tính khi đánh ${tgtLbl}`}),el('div',{class:'scroll'},el('table',{class:'diff'},
     el('thead',{},el('tr',{},el('th',{text:''}),el('th',{class:'A',text:setName(0)}),el('th',{class:'B',text:setName(1)}),el('th',{text:'Thay đổi'}))),tb2)));
 }
+
+// ---------- Tab ----------
+const TABS={noicong:'So Sánh Nội Công',chiso:'So Sánh Chỉ Số'};
+function showTab(t,push){
+  if(!TABS[t]) t='noicong';
+  document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
+  for(const k in TABS) $('#tab-'+k).hidden=k!==t;
+  document.querySelectorAll('[data-tab-only]').forEach(n=>n.hidden=n.dataset.tabOnly!==t);
+  $('#page-title').textContent=TABS[t];
+  document.title=TABS[t];
+  setPasteZone(null);
+  try{localStorage.setItem(STORE+'-tab',t);}catch(e){}
+  if(push&&location.hash!=='#'+t) history.replaceState(null,'','#'+t);
+}
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.tab,true);});
+$('.tabs').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return;
+  const bs=[...document.querySelectorAll('.tabs [role=tab]')], i=bs.findIndex(b=>b.getAttribute('aria-selected')==='true');
+  const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length]; showTab(n.dataset.tab,true); n.focus();
+});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS[h])showTab(h);});
+showTab(TABS[location.hash.slice(1)]?location.hash.slice(1):(()=>{try{return localStorage.getItem(STORE+'-tab');}catch(e){return null;}})());
 
 $('#btn-help').onclick=()=>$('#help').showModal();
 $('#help-close').onclick=()=>$('#help').close();
