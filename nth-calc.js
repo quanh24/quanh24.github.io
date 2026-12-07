@@ -186,6 +186,7 @@ const NTH_CALC=(()=>{
   // Thứ tự quan trọng: nhãn dài/cụ thể đứng trước. Khóa bắt đầu bằng '_' là nhãn bỏ qua (chỉ để ngắt đoạn).
   const LABELS=[
     ['stcm',        /sat\s*thuong\s*chi\s*m[ao]ng/],
+    ['triLieu',     /(?:cuong\s*do|tang\s*cuong|hieu\s*qua)\s*tri\s*lieu/],
     ['giamSTCM',    /giam\s*(?:st|sat\s*thuong)\s*chi\s*m[ao]ng/],
     ['giamST',      /giam\s*sat\s*thuong/],
     ['khangCM',     /khang\s*chi\s*m[ao]ng(?:\s*(ngoai|noi))?/],
@@ -235,7 +236,7 @@ const NTH_CALC=(()=>{
     hits.forEach((h,i)=>{
       if(h.key[0]==='_') return;
       const seg=t.slice(h.end,i+1<hits.length?hits[i+1].start:t.length);
-      if(['stcm','giamSTCM','giamST'].includes(h.key)){
+      if(['stcm','giamSTCM','giamST','triLieu'].includes(h.key)){
         const pm=seg.match(/^[^\d\n]{0,8}(\d+(?:[.,]\d+)?)\s*%?/); if(pm) set(h.key,Number(pm[1].replace(',','.')));
         return;
       }
