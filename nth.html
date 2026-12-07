@@ -197,6 +197,11 @@ details.adv[open]>summary::after{content:"－"}
 .slider output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .sub{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .sub.first{border:0;padding:0}
+/* --- So sánh 2 bộ chỉ số --- */
+.stone.T{--c:var(--o)}
+.cmp-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px 14px}
+.cmp-icon{width:32px;height:32px;border-radius:8px;background:var(--surface);padding:3px}
+a.btn{text-decoration:none;display:inline-block}
 footer{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 footer p{margin:0}
 </style>
@@ -205,7 +210,7 @@ footer p{margin:0}
 <div class="wrap">
   <header>
     <div class="brand">Nghịch Thủy Hàn · PvP</div>
-    <div class="card-h"><h1>So Sánh Nội Công</h1><button class="btn" type="button" id="btn-help">📖 Hướng dẫn sử dụng</button></div>
+    <div class="card-h"><h1>So Sánh Nội Công</h1><div class="row"><a class="btn" href="#cmp-card">⚔ So sánh 2 bộ chỉ số</a><button class="btn" type="button" id="btn-help">📖 Hướng dẫn sử dụng</button></div></div>
     <p class="lead">Nhập chỉ số hiện tại, 6 viên nội công đang đeo và 2 viên mới (chụp ảnh hoặc gõ tay). Trang tính mỗi lựa chọn tăng bao nhiêu % sát thương và % máu hiệu dụng, mất dòng nào, được dòng nào, rồi cho biết nên chọn viên nào.</p>
   </header>
 
@@ -331,6 +336,21 @@ footer p{margin:0}
     <div id="enh-result"></div>
   </section>
 
+  <!-- So sánh 2 bộ chỉ số -->
+  <section class="card" id="cmp-card" aria-labelledby="h-cmp">
+    <div class="card-h">
+      <h2 id="h-cmp"><span class="step">⚔</span>So sánh 2 bộ chỉ số: bên nào gây sát thương cao hơn</h2>
+      <button class="btn ghost" id="btn-cmp-swap" type="button">⇄ Đổi chỗ 2 bộ</button>
+    </div>
+    <p class="hint">Chụp ảnh chỉ số của 2 bộ (bạn trước/sau khi đổi đồ, bạn và đối thủ, hoặc 2 người bất kỳ) rồi chọn mục tiêu bị đánh. Trang tính sát thương kỳ vọng mỗi đòn của từng bộ lên cùng một mục tiêu bằng công thức Hel, và cho biết chỉ số nào tạo ra chênh lệch.</p>
+    <div class="stones">
+      <div class="stone A" id="cmp-set-0"></div>
+      <div class="stone B" id="cmp-set-1"></div>
+    </div>
+    <div class="stone T" id="cmp-tgt"></div>
+    <div id="cmp-result" style="display:flex;flex-direction:column;gap:12px" aria-live="polite"></div>
+  </section>
+
   <!-- Nâng cao -->
   <details class="adv" id="adv">
     <summary>Cài đặt nâng cao</summary>
@@ -392,6 +412,7 @@ footer p{margin:0}
       <li><b>Chỉ số đối thủ:</b> chụp tương tự từ thông tin người chơi bạn hay đối đầu (Tank: chọn một DPS).</li>
       <li><b>6 viên đang đeo:</b> mở từng viên, chụp phần chi tiết như mẫu ③. Chọn cả 6 ảnh, hoặc bấm vào khung rồi Ctrl+V từng ảnh.</li>
       <li><b>So sánh:</b> chọn ô của Viên A (đang đeo), nhập hoặc chụp Viên B (viên mới). Xem kết quả ở bước 5.</li>
+      <li><b>So sánh 2 bộ chỉ số (⚔):</b> chụp ảnh chỉ số (tab PVP + Xem chi tiết) cho Bộ 1 và Bộ 2, hoặc bấm "Lấy từ bước 1". Chọn mục tiêu bị đánh: đối thủ ở bước 2, chính bạn, hoặc chụp riêng. Trang cho biết bộ nào gây sát thương cao hơn bao nhiêu %.</li>
     </ol>
     <div class="shots">
       <figure class="wide"><img loading="lazy" src="nth/image/vi-du-chi-so-co-ban.png" alt="Mẫu ảnh màn hình Nhân Vật, tab PVP"><figcaption>① Màn hình Nhân Vật, tab PVP: chụp cả màn hình (icon class nằm cạnh tên).</figcaption></figure>
@@ -421,8 +442,10 @@ function defaults(){
     {id:'hp',v:5074},{id:'ngToBDT',v:88},{id:'khangCMNoi',v:77},{id:'khienNgoai',v:162},
     {id:'khang1',v:102},{id:'khienKhi',v:128},{id:'linhVan',v:1},{id:'phaPhong',v:203}]};
   return {ver:VER, panel:clone(NTH_SAMPLE_PANEL), slots, replace:'0', settings:clone(NTH_DEFAULT_SETTINGS),
-    stones:{A:blankStone(),B:blankStone()}};
+    stones:{A:blankStone(),B:blankStone()},
+    cmp:{sets:[blankSet(),blankSet()],target:'opp',tgt:{}}};
 }
+function blankSet(){return {name:'',type:'ngoai',cls:'',vals:{}};}
 function merge(base,saved){
   if(!saved||typeof saved!=='object') return base;
   for(const k in base){
@@ -445,11 +468,14 @@ try{
       saved.ver=VER;
     }
     state=merge(defaults(),saved);
+    if(saved.cmp&&saved.cmp.tgt&&typeof saved.cmp.tgt==='object') state.cmp.tgt={...saved.cmp.tgt};
   }
 }catch(e){}
 if(state.settings.schoolShare.length!==NTH_SCHOOLS.length) state.settings.schoolShare=NTH_SCHOOLS.map(()=>1);
 const fixStone=s=>{s.lines=(s.lines||[]).slice(0,LINES);while(s.lines.length<LINES)s.lines.push({id:'',v:''});return s;};
 while(state.slots.length<SLOTS) state.slots.push(blankStone());
+if(!Array.isArray(state.cmp.sets)||state.cmp.sets.length!==2) state.cmp.sets=[blankSet(),blankSet()];
+state.cmp.sets=state.cmp.sets.map(x=>({...blankSet(),...(x&&typeof x==='object'?x:{}),vals:{...(x&&x.vals)}}));
 state.slots.length=SLOTS; state.slots.forEach(fixStone); fixStone(state.stones.A); fixStone(state.stones.B);
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){}},250);}
@@ -1107,7 +1133,7 @@ function explain(old){
   return `${what} Tổng = ${offLbl()} × ${ow}% + Thủ × ${dw}%.${base}`;
 }
 let raf=0;
-function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(doRender);}
+function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{doRender();renderCmp();});}
 function doRender(){
   const out=$('#result'); out.textContent='';
   const A=stoneOf('A'), B=stoneOf('B'), old=A;
@@ -1209,6 +1235,228 @@ function renderEnh(){
     el('thead',{},el('tr',{},el('th',{text:'Dòng'}),el('th',{class:'A',text:'Hiện tại (đeo A)'}),el('th',{class:'B',text:'Sau khi đổi sang B'}))),tb)));
 }
 
+// ---------- So sánh 2 bộ chỉ số ----------
+// Mỗi bộ chỉ có phần công; mục tiêu chỉ có phần thủ. Cùng công thức Hel (NTH_CALC.expectedDamage).
+const FIELD=Object.fromEntries(NTH_PANEL.flatMap(g=>g.fields).map(f=>[f.key,f]));
+const CMP_ATK=['cong','phaPhong','nguyenTo','xuyenKhang','chinhXac','chiMang','khacPhai','phaKhien','stcm','pKhacPhai'];
+const ALL_KEYS=NTH_PANEL.flatMap(g=>g.fields).map(f=>f.key);
+const CMP_OTHER=ALL_KEYS.filter(k=>!CMP_ATK.includes(k));
+let cmpOnlyChanged=true;
+const CMP_DEF=['ngoaiThu','noiThu','doDonNgoai','doDonNoi','khangCMNgoai','khangCMNoi','khangNgTo','khangPhai','khienKhi','giamSTCM','pKhangPhai','giamST'];
+const cmpSrc=[{},{},{}]; // nguồn số đọc từ ảnh ('basic' | 'detail'); 0,1 = hai bộ, 2 = mục tiêu
+const setName=i=>state.cmp.sets[i].name?.trim()||`Bộ ${i+1}`;
+const TGT_SRC={opp:'Đối thủ ở bước 2',self:'Bản thân ở bước 1',custom:'Chụp / nhập riêng'};
+function statFields(keys,obj,mark,prefix){
+  const grid=el('div',{class:'cmp-fields'});
+  keys.forEach(k=>{
+    const f=FIELD[k], id=prefix+k;
+    const inp=el('input',{type:'number',id,inputmode:f.pct?'decimal':'numeric',min:'0',step:f.pct?'any':'1'});
+    inp.value=obj[k]??'';
+    if(mark) inp.classList.add(k in mark?'ocr':'miss');
+    inp.addEventListener('input',()=>{obj[k]=inp.value===''?'':Number(inp.value);inp.classList.remove('ocr','miss');save();renderCmp();});
+    grid.append(el('div',{class:'pf'},el('label',{for:id,text:f.label}),inp));
+  });
+  return grid;
+}
+// Nút đọc ảnh + kéo thả + Ctrl+V cho một khung.
+function shotBox(box,label,onFiles){
+  const file=el('input',{type:'file',accept:'image/*',multiple:'',hidden:''});
+  const btn=el('button',{type:'button',class:'btn sm primary',text:'📷 Đọc ảnh'});
+  const status=el('span',{class:'status',text:'Chụp 2 ảnh: ① chỉ số cơ bản (Nhân Vật, tab PVP) và ② Xem chi tiết. Chọn / kéo thả cả 2 cùng lúc, hoặc bấm vào khung này rồi Ctrl+V lần lượt từng ảnh.'});
+  const prog=el('progress',{max:'1',value:'0',hidden:''});
+  btn.onclick=()=>file.click();
+  file.onchange=()=>{const f=[...file.files];file.value='';onFiles(f);};
+  box._files=onFiles;
+  if(!box.dataset.drop){
+    box.dataset.drop='1';
+    box.addEventListener('dragover',e=>{e.preventDefault();box.style.outline='2px dashed var(--c)';});
+    box.addEventListener('dragleave',()=>box.style.outline='');
+    box.addEventListener('drop',e=>{e.preventDefault();box.style.outline='';box._files([...e.dataTransfer.files]);});
+    pasteZone(box,f=>box._files([f]),label);
+  }
+  const ui={status:(m,c='')=>{status.textContent=m;status.className='status '+c;},progress:v=>{prog.hidden=false;prog.value=v;},hide:()=>{prog.hidden=true;},label:'Đang đọc chữ…'};
+  return {file,btn,status,prog,ui};
+}
+async function cmpRead(files,ui,keys,obj,src){
+  files=files.filter(f=>f&&f.type.startsWith('image/')).slice(0,2); if(!files.length) return null;
+  try{
+    const res=await readStatShots(files,ui), got=[];
+    for(const k of keys){
+      if(res.vals[k]==null) continue;
+      if(res.weak.has(k)&&src[k]==='basic') continue; // số trung bình không ghi đè số riêng ngoại/nội
+      obj[k]=res.vals[k]; src[k]=res.weak.has(k)?'detail':'basic'; got.push(k);
+    }
+    return {res,got};
+  }catch(e){ui.status(e.message||String(e),'err'); return null;}
+  finally{ui.hide();}
+}
+const readMsg=(r,what)=>`Đọc được ${r.got.length} chỉ số${what?' '+what:''} từ màn hình ${[...new Set(r.res.screens)].map(screenName).join(' + ')}${r.res.cls?` · class ${NTH_CLASS[r.res.cls].name}`:''}. Hãy kiểm tra lại các ô.`
+  +(r.res.screens.includes('detail')?(r.res.screens.includes('basic')?'':' Thêm ảnh chỉ số cơ bản (tab PVP) để có Ngoại/Nội Thủ, HP, thuộc tính cơ bản.'):' Thêm ảnh "Xem chi tiết" để có Phá Khiên, Khiên Khí, Sát Thương Chí Mạng.');
+function segOf(label,opts,cur,onPick){
+  const seg=el('div',{class:'seg',role:'group','aria-label':label},
+    ...opts.map(([v,t])=>el('button',{type:'button','data-v':v,'aria-pressed':String(cur===v),text:t})));
+  seg.onclick=e=>{const b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));onPick(b.dataset.v);};
+  return seg;
+}
+function buildCmpSet(i,mark,msg){
+  const set=state.cmp.sets[i], box=$('#cmp-set-'+i); box.textContent='';
+  const sh=shotBox(box,`Bộ ${i+1} (so sánh chỉ số)`,async files=>{
+    const r=await cmpRead(files,sh.ui,ALL_KEYS,set.vals,cmpSrc[i]); if(!r) return;
+    if(!r.got.length){sh.ui.status('Không đọc được chỉ số công nào. Hãy thử ảnh rõ hơn (chụp cả màn hình) hoặc nhập tay.','err');return;}
+    if(r.res.cls){set.cls=r.res.cls;set.type=NTH_CLASS[r.res.cls].type;} else if(r.res.type) set.type=r.res.type;
+    save(); buildCmpSet(i,Object.fromEntries(r.got.map(k=>[k,1])),[readMsg(r,''),'ok']); renderCmp();
+  });
+  const name=el('input',{type:'text',placeholder:`Tên bộ ${i+1} (tùy chọn)`,'aria-label':`Tên bộ ${i+1}`});
+  name.value=set.name||'';
+  name.addEventListener('input',()=>{set.name=name.value;save();renderCmp();});
+  const fromSelf=el('button',{type:'button',class:'btn sm',text:'Lấy từ bước 1',title:'Chép chỉ số của bạn ở bước 1'});
+  fromSelf.onclick=()=>{
+    ALL_KEYS.forEach(k=>set.vals[k]=state.panel[k]??''); set.type=S().myType; set.cls=S().cls; cmpSrc[i]={};
+    save(); buildCmpSet(i,null,['Đã chép chỉ số ở bước 1.','ok']); renderCmp();
+  };
+  const fromOpp=el('button',{type:'button',class:'btn sm',text:'Lấy từ bước 2',title:'Chép chỉ số của đối thủ ở bước 2'});
+  fromOpp.onclick=()=>{
+    const s=S(); ALL_KEYS.forEach(k=>set.vals[k]=s.opp[k]??''); set.cls=s.oppCls||''; set.type=s.oppType==='noi'?'noi':'ngoai'; cmpSrc[i]={};
+    save(); buildCmpSet(i,null,['Đã chép chỉ số của đối thủ ở bước 2.','ok']); renderCmp();
+  };
+  const clr=el('button',{type:'button',class:'btn ghost sm',text:'Xóa'});
+  clr.onclick=()=>{state.cmp.sets[i]={...blankSet(),type:set.type};cmpSrc[i]={};save();buildCmpSet(i);renderCmp();};
+  const c=NTH_CLASS[set.cls];
+  const seg=segOf(`Kiểu đánh bộ ${i+1}`,[['ngoai','Ngoại công'],['noi','Nội công']],set.type||'ngoai',v=>{set.type=v;save();renderCmp();});
+  box.append(
+    el('div',{class:'stone-h'},el('span',{class:'tag',text:`Bộ ${i+1}`}),name),
+    el('div',{class:'row'},sh.btn,fromSelf,fromOpp,clr,sh.file),
+    el('div',{class:'row'},c?el('img',{src:c.icon,alt:c.name,class:'cmp-icon'}):null,el('span',{class:'hint',text:(c?c.name+' · ':'')+'Gây sát thương:'}),seg),
+    sh.status,sh.prog,
+    el('h3',{text:'Chỉ số công (dùng để tính sát thương)'}),
+    statFields(CMP_ATK,set.vals,mark,`c${i}-`),
+    el('details',{class:'sum'},el('summary',{text:'Chỉ số khác (cơ bản, phòng thủ): chỉ để ghi thay đổi'}),statFields(CMP_OTHER,set.vals,mark,`c${i}-`)));
+  if(msg) sh.ui.status(...msg);
+}
+function cmpTarget(){
+  const c=state.cmp, s=S();
+  if(c.target==='custom') return c.tgt;
+  if(c.target==='self') return state.panel;
+  return s.oppMode==='custom'?s.opp:state.panel;
+}
+function tgtNote(){
+  const c=state.cmp, t=cmpTarget();
+  const mirror=c.target==='opp'&&S().oppMode!=='custom'?' (bước 2 đang "tạm coi giống tôi" nên đây là chỉ số của bạn)':'';
+  return `Dùng phần phòng thủ của ${TGT_SRC[c.target].toLowerCase()}${mirror}: Ngoại Thủ ${fmt(num(t.ngoaiThu))} · Nội Thủ ${fmt(num(t.noiThu))} · Kháng Ng.Tố ${fmt(num(t.khangNgTo))} · Khiên Khí ${fmt(num(t.khienKhi))}. Chọn "Chụp / nhập riêng" hoặc dán ảnh vào khung này để dùng mục tiêu khác.`;
+}
+function buildCmpTgt(mark,msg){
+  const c=state.cmp, box=$('#cmp-tgt'); box.textContent='';
+  const toCustom=()=>{if(!CMP_DEF.some(k=>num(c.tgt[k]))) CMP_DEF.forEach(k=>c.tgt[k]=cmpTarget()[k]??''); c.target='custom';};
+  const sh=shotBox(box,'mục tiêu (so sánh chỉ số)',async files=>{
+    if(c.target!=='custom'){toCustom();save();buildCmpTgt();}
+    const ui=box._ui||sh.ui;
+    const r=await cmpRead(files,ui,CMP_DEF,c.tgt,cmpSrc[2]); if(!r) return;
+    if(!r.got.length){ui.status('Không đọc được chỉ số phòng thủ nào. Hãy thử ảnh rõ hơn hoặc nhập tay.','err');return;}
+    save(); buildCmpTgt(Object.fromEntries(r.got.map(k=>[k,1])),[readMsg(r,'phòng thủ'),'ok']); renderCmp();
+  });
+  box._ui=sh.ui;
+  const seg=segOf('Mục tiêu bị đánh',Object.entries(TGT_SRC),c.target,v=>{
+    if(v==='custom') toCustom(); else c.target=v;
+    save(); buildCmpTgt(); renderCmp();
+  });
+  box.append(el('div',{class:'stone-h'},el('span',{class:'tag',text:'Mục tiêu bị đánh'}),seg));
+  if(c.target!=='custom'){box.append(el('p',{class:'hint',id:'cmp-tgt-note',text:tgtNote()}));return;}
+  const clr=el('button',{type:'button',class:'btn ghost sm',text:'Xóa'});
+  clr.onclick=()=>{c.tgt={};cmpSrc[2]={};save();buildCmpTgt();renderCmp();};
+  box.append(el('div',{class:'row'},sh.btn,clr,sh.file),sh.status,sh.prog,statFields(CMP_DEF,c.tgt,mark,'ct-'));
+  if(msg) sh.ui.status(...msg);
+}
+$('#btn-cmp-swap').onclick=()=>{
+  const c=state.cmp; c.sets.reverse(); [cmpSrc[0],cmpSrc[1]]=[cmpSrc[1],cmpSrc[0]];
+  save(); buildCmpSet(0); buildCmpSet(1); renderCmp();
+};
+function renderCmp(){
+  const out=$('#cmp-result'); if(!out) return; out.textContent='';
+  const c=state.cmp, note=$('#cmp-tgt-note'); if(note) note.textContent=tgtNote();
+  const s=effSettings(), tgt=cmpTarget();
+  const calc=(vals,type)=>{const d={};NTH_CALC.expectedDamage(vals,tgt,type,s,d);return d;};
+  const missing=[0,1].filter(i=>!(num(c.sets[i].vals.cong)>0));
+  if(missing.length){out.append(el('p',{class:'hint',text:`Nhập hoặc chụp ít nhất Công của ${missing.map(i=>'Bộ '+(i+1)).join(' và ')} để so sánh.`}));return;}
+  const types=c.sets.map(x=>x.type==='noi'?'noi':'ngoai');
+  const R=c.sets.map((x,i)=>calc(x.vals,types[i]));
+  const t0=R[0].total, t1=R[1].total;
+  if(!(t0>0)||!(t1>0)){out.append(el('p',{class:'hint',text:'Sát thương tính ra bằng 0. Hãy kiểm tra lại chỉ số và hệ số trong Cài đặt nâng cao.'}));return;}
+  const win=t1>=t0?1:0, lo=1-win, gap=R[win].total/R[lo].total-1;
+  const tgtLbl=c.target==='custom'?'mục tiêu đã chụp':c.target==='self'?'bạn (bước 1)':'đối thủ ở bước 2';
+  const v=el('div',{class:'verdict'});
+  v.style.setProperty('--vc',`var(--${win?'b':'a'})`);
+  if(gap<0.001) v.append(el('b',{text:'Hai bộ gây sát thương gần như ngang nhau'}),el('span',{text:`Chênh ${pct(gap)} sát thương kỳ vọng lên ${tgtLbl}.`}));
+  else v.append(el('b',{text:`${setName(win)} gây sát thương cao hơn`}),el('span',{text:`Cao hơn ${setName(lo)} ${pct(gap)} sát thương kỳ vọng mỗi đòn lên ${tgtLbl}.`}));
+  out.append(v);
+
+  // Đổi riêng từng chỉ số của Bộ 1 sang giá trị của Bộ 2 → ảnh hưởng bao nhiêu %.
+  const eff={};
+  CMP_ATK.forEach(k=>{
+    if(num(c.sets[0].vals[k])===num(c.sets[1].vals[k])) return;
+    eff[k]=calc({...c.sets[0].vals,[k]:c.sets[1].vals[k]},types[0]).total/t0-1;
+  });
+  if(types[0]!==types[1]) eff._type=calc(c.sets[0].vals,types[1]).total/t0-1;
+  const effName=k=>k==='_type'?'Kiểu đánh':FIELD[k].label;
+  const top=Object.entries(eff).filter(([,x])=>Math.abs(x)>=0.0005).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4);
+
+  const max=Math.max(t0,t1);
+  const bar=i=>{const x=R[i].total, ii=el('i'); ii.style.width=x/max*100+'%';
+    return el('div',{class:'metric '+(i?'B':'A')},el('span',{class:'lbl',text:`Bộ ${i+1}`}),el('div',{class:'bar',title:`${setName(i)}: ${fmt(x)}`},ii),el('span',{class:'val',text:fmt(x)}));};
+  out.append(el('div',{class:'res-box'},
+    el('div',{class:'legend'},...[0,1].map(i=>el('span',{class:i?'B':'A'},el('i'),setName(i)))),
+    bar(0),bar(1),
+    top.length?el('p',{class:'hint',text:`Chênh lệch chủ yếu đến từ (đổi riêng chỉ số đó của Bộ 1 sang giá trị Bộ 2): ${top.map(([k,x])=>`${effName(k)} ${pct(x,1)}`).join(', ')}.`}):null,
+    el('p',{class:'hint',text:`Sát thương kỳ vọng = trung bình mỗi đòn, đã tính chính xác / đỡ đòn và chí mạng, dùng kỹ năng mẫu (k1 = ${s.k1}, k2 = ${s.k2}) ở Cài đặt nâng cao. Số tuyệt đối chỉ để so sánh; phần trăm chênh giữa hai bộ mới là phần đáng tin. Khắc Phái tính như đánh đúng phái khắc chế.`})));
+
+  // Bảng thay đổi chỉ số Bộ 1 → Bộ 2 và bảng kết quả tính
+  const fNum=x=>fmt(num(x)), fPct=x=>(+(num(x)*100).toFixed(1))+'%', fRaw=x=>(+num(x).toFixed(1))+'%';
+  const chg=(a,b,f,lowGood)=>{
+    const d=num(b)-num(a);
+    if(Math.abs(d)<1e-9) return el('td',{class:'zero',text:'0'});
+    const good=lowGood?d<0:d>0;
+    return el('td',{},el('span',{class:'d '+(good?'up':'down'),text:(d>0?'+':'−')+f(Math.abs(d))}));
+  };
+  const effTd=k=>{const x=eff[k]; if(x==null) return el('td',{class:'zero',text:'—'});
+    return el('td',{},el('span',{class:'d '+(x>0.00005?'up':x<-0.00005?'down':''),text:pct(x,1)}));};
+  const has=v=>v!==''&&v!=null;
+  const tb=el('tbody'); let shown=0;
+  if(types[0]!==types[1]){shown++; tb.append(el('tr',{},el('td',{text:'Kiểu đánh'}),el('td',{text:types[0]==='noi'?'Nội công':'Ngoại công'}),el('td',{text:types[1]==='noi'?'Nội công':'Ngoại công'}),el('td',{class:'zero',text:'≠'}),effTd('_type')));}
+  NTH_PANEL.forEach(g=>{
+    const keys=g.fields.map(f=>f.key).filter(k=>has(c.sets[0].vals[k])||has(c.sets[1].vals[k]))
+      .filter(k=>!cmpOnlyChanged||num(c.sets[0].vals[k])!==num(c.sets[1].vals[k]));
+    if(!keys.length) return;
+    tb.append(el('tr',{},el('td',{colspan:'5'},el('b',{text:g.group+(g.group==='Công'?' · dùng để tính sát thương':'')}))));
+    keys.forEach(k=>{
+      const f=FIELD[k].pct?fRaw:fNum, a=c.sets[0].vals[k], b=c.sets[1].vals[k];
+      shown++;
+      tb.append(el('tr',{},el('td',{text:FIELD[k].label}),el('td',{text:has(a)?f(a):'—'}),el('td',{text:has(b)?f(b):'—'}),chg(a,b,f),CMP_ATK.includes(k)?effTd(k):el('td',{class:'zero',text:''})));
+    });
+  });
+  if(!shown) tb.append(el('tr',{},el('td',{colspan:'5',text:'Hai bộ không có chỉ số nào khác nhau.'})));
+  const only=el('input',{type:'checkbox'}); only.checked=cmpOnlyChanged;
+  only.onchange=()=>{cmpOnlyChanged=only.checked;renderCmp();};
+  out.append(el('div',{class:'card-h'},el('h3',{text:`Thay đổi chỉ số: ${setName(0)} → ${setName(1)}`}),el('label',{class:'row hint'},only,'Chỉ hiện chỉ số thay đổi')),
+    el('div',{class:'scroll'},el('table',{class:'diff'},
+      el('thead',{},el('tr',{},el('th',{text:'Chỉ số'}),el('th',{class:'A',text:setName(0)}),el('th',{class:'B',text:setName(1)}),el('th',{text:'Thay đổi'}),
+        el('th',{text:'Ảnh hưởng ST',title:'Đổi riêng chỉ số này của Bộ 1 sang giá trị Bộ 2 thì sát thương kỳ vọng đổi bao nhiêu %'}))),tb)));
+
+  const rows=[
+    ['Tấn công hiệu dụng (sau khiên, khắc/kháng phái)','atkEff',fNum],
+    ['Đòn trúng (không bị đỡ)','hit',fPct],
+    ['Tỉ lệ chí mạng lên mục tiêu','pCrit',fPct],
+    ['Sát thương chí mạng thêm','critBonus',fPct],
+    ['Mục tiêu giảm sát thương nhờ thủ','rDef',fPct,true],
+    ['Mục tiêu giảm sát thương nguyên tố','rElem',fPct,true],
+    ['Khiên khí mục tiêu còn lại','shield',fNum,true],
+    ['Sát thương mỗi đòn (không chí mạng)','D',fNum],
+    ['Sát thương kỳ vọng mỗi đòn','total',fNum],
+  ];
+  const tb2=el('tbody');
+  rows.forEach(([l,k,f,low])=>tb2.append(el('tr',{},el('td',{text:l}),el('td',{text:f(R[0][k])}),el('td',{text:f(R[1][k])}),chg(R[0][k],R[1][k],f,low))));
+  out.append(el('h3',{text:`Kết quả tính khi đánh ${tgtLbl}`}),el('div',{class:'scroll'},el('table',{class:'diff'},
+    el('thead',{},el('tr',{},el('th',{text:''}),el('th',{class:'A',text:setName(0)}),el('th',{class:'B',text:setName(1)}),el('th',{text:'Thay đổi'}))),tb2)));
+}
+
 $('#btn-help').onclick=()=>$('#help').showModal();
 $('#help-close').onclick=()=>$('#help').close();
 $('#help').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
@@ -1217,6 +1465,7 @@ buildPanel();
 for(let i=0;i<SLOTS;i++) buildSlot(i);
 buildReplace(); buildSum();
 buildStone('A'); buildStone('B'); buildClassSelects(); buildAdvanced();
+buildCmpSet(0); buildCmpSet(1); buildCmpTgt();
 render();
 })();
 </script>
